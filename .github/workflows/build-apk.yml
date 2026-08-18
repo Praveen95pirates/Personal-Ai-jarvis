@@ -1,0 +1,32 @@
+name: Build Personal AI APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: kivy/buildozer:latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Build debug APK
+        working-directory: /github/workspace/android
+        run: |
+          cd /github/workspace/android
+          buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-ai-debug-apk
+          path: android/bin/*.apk
+
+      - name: Upload buildozer logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildozer-logs
+          path: .buildozer/logs/

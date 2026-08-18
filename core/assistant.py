@@ -1,0 +1,74 @@
+"""
+Personal AI assistant core.
+Platform-agnostic logic: model backend, chat loop, optional TTS hook.
+"""
+from __future__ import annotations
+
+import os
+import json
+from dataclasses import dataclass, field
+from typing import Iterable, Optional
+
+
+@dataclass
+class Message:
+    role: str
+    content: str
+
+
+@dataclass
+class AssistantConfig:
+    model_provider: str = "openrouter"
+    model: str = "mistralai/mistral-7b-instruct"
+    system_prompt: str = (
+        "You are a helpful personal AI assistant. "
+        "Be concise, direct, and action-oriented."
+    )
+    max_history: int = 20
+    tts_enabled: bool = False
+    stt_enabled: bool = False
+
+
+class Assistant:
+    def __init__(self, config: Optional[AssistantConfig] = None) -> None:
+        self.config = config or AssistantConfig()
+        self.history: list[Message] = []
+
+    def _build_prompt(self, user_message: str) -> list[dict]:
+        messages = [{"role": "system", "content": self.config.system_prompt}]
+        for m in self.history[-self.config.max_history :]:
+            messages.append({"role": m.role, "content": m.content})
+        messages.append({"role": "user", "content": user_message})
+        return messages
+
+    def chat(self, user_message: str) -> str:
+        """Send a message and return the assistant reply."""
+        prompt = self._build_prompt(user_message)
+        reply = self._call_model(prompt)
+        self.history.append(Message(role="user", content=user_message))
+        self.history.append(Message(role="assistant", content=reply))
+        return reply
+
+    def _call_model(self, messages: list[dict]) -> str:
+        """
+        Replace this with your provider SDK / HTTP call.
+        This stub keeps the core runnable without external deps.
+        """
+        last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+        return f"[stub reply to: {last_user}]"
+
+    def reset(self) -> None:
+        self.history.clear()
+
+
+def load_config(path: str) -> AssistantConfig:
+    if not os.path.exists(path):
+        return AssistantConfig()
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return AssistantConfig(**data)
+
+
+def save_config(path: str, config: AssistantConfig) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(config.__dict__, f, indent=2)
