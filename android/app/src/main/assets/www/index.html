@@ -16,20 +16,51 @@
     #prompt { flex:1; padding:12px 14px; border-radius:18px; border:1px solid #1f2635; background:#0d1017; color:#e8ecf1; outline:none; }
     #mic { padding:12px 16px; border-radius:18px; border:0; background:#0f7c6b; color:#fff; font-weight:600; }
     #mic.on { background:#b13c3c; }
+    #settingsBtn { padding:10px 14px; border-radius:18px; border:0; background:#1f2635; color:#e8ecf1; font-weight:600; }
+    #settings { position:fixed; inset:0; background:rgba(7,8,12,0.95); display:none; padding:20px; overflow:auto; }
+    #settings.open { display:block; }
+    #settings h2 { margin:0 0 14px; font-size:18px; }
+    .field { margin:10px 0; }
+    .field label { display:block; font-size:12px; opacity:0.75; margin-bottom:6px; }
+    .field input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #1f2635; background:#0d1017; color:#e8ecf1; outline:none; }
+    .actions { display:flex; gap:10px; margin-top:16px; }
+    .actions button { flex:1; padding:12px; border-radius:14px; border:0; background:#0f7c6b; color:#fff; font-weight:700; }
+    .ghost { background:#1f2635; }
     #status { position:fixed; top:8px; left:8px; background:rgba(20,24,35,0.9); padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid #232a3a; display:none; }
   </style>
 </head>
 <body>
   <div id="wrap">
     <div id="log">
-      <div class="row meta">Personal AI ready. Tap mic or say wake word from background service.</div>
+      <div class="row meta">Personal AI ready. Tap mic or say the wake word.</div>
     </div>
     <div id="bar">
       <input id="prompt" placeholder="Ask anything..." />
       <button id="mic">Mic</button>
+      <button id="settingsBtn">Settings</button>
     </div>
   </div>
   <div id="status"></div>
+
+  <div id="settings">
+    <h2>Settings</h2>
+    <div class="field">
+      <label for="apiKey">OpenRouter API key</label>
+      <input id="apiKey" type="password" placeholder="sk-or-..." />
+    </div>
+    <div class="field">
+      <label for="model">Model</label>
+      <input id="model" type="text" placeholder="mistralai/mistral-7b-instruct" />
+    </div>
+    <div class="field">
+      <label for="wakeWord">Wake word</label>
+      <input id="wakeWord" type="text" placeholder="hey personal" />
+    </div>
+    <div class="actions">
+      <button id="saveSettings">Save</button>
+      <button id="closeSettings" class="ghost">Close</button>
+    </div>
+  </div>
 
   <script src="assistant.js"></script>
   <script>
@@ -44,6 +75,41 @@
         e.target.value = '';
         send(text);
       }
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      const el = document.getElementById('settings');
+      el.classList.add('open');
+      fetch('/api/settings').then(r => r.json()).then(data => {
+        if (data) {
+          document.getElementById('apiKey').value = data.openrouter_api_key || '';
+          document.getElementById('model').value = data.model || '';
+          document.getElementById('wakeWord').value = data.wake_word || 'hey personal';
+        }
+      }).catch(() => {});
+    });
+
+    document.getElementById('closeSettings').addEventListener('click', () => {
+      document.getElementById('settings').classList.remove('open');
+    });
+
+    document.getElementById('saveSettings').addEventListener('click', async () => {
+      const payload = {
+        openrouter_api_key: document.getElementById('apiKey').value.trim(),
+        model: document.getElementById('model').value.trim(),
+        wake_word: document.getElementById('wakeWord').value.trim()
+      };
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        append('System', 'Settings saved.');
+      } else {
+        append('System', 'Failed to save settings.');
+      }
+      document.getElementById('settings').classList.remove('open');
     });
 
     window.addEventListener('ai.personal.personalai.TRANSCRIPT', e => {

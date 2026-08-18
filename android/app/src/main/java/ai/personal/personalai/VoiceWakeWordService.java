@@ -14,21 +14,28 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import androidx.core.app.NotificationCompat;
 
+import org.json.JSONObject;
+import org.json.JSONException;
+
+import java.io.File;
+import java.io.FileReader;
 import java.util.Locale;
 
 public class VoiceWakeWordService extends Service implements TextToSpeech.OnInitListener {
 
     private static final String CHANNEL_ID = "personalai_voice_channel";
     private static final int NOTIF_ID = 101;
-    private static final String WAKE_WORD = "hey personal";
+    private static final String CONFIG_FILE = "/config/assistant.json";
 
     private SpeechRecognizer recognizer;
     private boolean isListening = false;
     private TextToSpeech tts;
+    private String wakeWord = "hey personal";
 
     @Override
     public void onCreate() {
         super.onCreate();
+        wakeWord = loadWakeWord();
         createNotificationChannel();
         startForeground(NOTIF_ID, buildNotification("Listening for wake word..."));
 
@@ -41,7 +48,6 @@ public class VoiceWakeWordService extends Service implements TextToSpeech.OnInit
             @Override public void onRmsChanged(float rmsdB) {}
             @Override public void onBufferReceived(byte[] buffer) {}
             @Override public void onEndOfSpeech() {
-                // restart listening after speech ends
                 startListening();
             }
             @Override public void onError(int error) {
@@ -56,6 +62,23 @@ public class VoiceWakeWordService extends Service implements TextToSpeech.OnInit
         });
 
         startListening();
+    }
+
+    private String loadWakeWord() {
+        try {
+            File file = new File(getFilesDir(), CONFIG_FILE);
+            if (!file.exists()) return "hey personal";
+            FileReader fr = new FileReader(file);
+            char[] buf = new char[(int) file.length()];
+            fr.read(buf);
+            fr.close();
+            String json = new String(buf);
+            JSONObject obj = new JSONObject(json);
+            String ww = obj.optString("wake_word", null);
+            return (ww != null && !ww.isEmpty()) ? ww : "hey personal";
+        } catch (Exception e) {
+            return "hey personal";
+        }
     }
 
     private void startListening() {
@@ -77,9 +100,9 @@ public class VoiceWakeWordService extends Service implements TextToSpeech.OnInit
         String text = matches != null && !matches.isEmpty() ? matches.get(0) : "";
         if (text == null) text = "";
         String lowered = text.toLowerCase(Locale.getDefault());
-        if (lowered.contains(WAKE_WORD)) {
-            String query = lowered.replace(WAKE_WORD, "").trim();
-            broadcastTranscript(query.isEmpty() ? "Hey Personal" : query);
+        if (lowered.contains(wakeWord)) {
+            String query = lowered.replace(wakeWord, "").trim();
+            broadcastTranscript(query.isEmpty() ? wakeWord : query);
             return;
         }
         broadcastTranscript(text);

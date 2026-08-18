@@ -23,8 +23,7 @@
 
   async function send(text) {
     setStatus('Thinking…');
-    append('Assistant', '…');
-    const last = log.lastElementChild;
+    const placeholder = append('Assistant', '…');
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -33,13 +32,12 @@
       });
       const data = await res.json();
       const reply = (data && data.reply) ? data.reply : 'No reply.';
-      last && (last.lastElementChild.textContent = reply);
+      placeholder.lastElementChild.textContent = reply;
       if (window.AndroidBridge && AndroidBridge.speak) {
         AndroidBridge.speak(reply);
       }
     } catch (e) {
-      const err = 'Error: ' + ((e && e.message) ? e.message : 'unknown');
-      last && (last.lastElementChild.textContent = err);
+      placeholder.lastElementChild.textContent = 'Error: ' + ((e && e.message) ? e.message : 'unknown');
     } finally {
       setStatus('');
     }

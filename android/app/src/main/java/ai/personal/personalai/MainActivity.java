@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -17,6 +18,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_PERMS = 1001;
     private WebView webView;
+    private VoiceWakeWordService wakeService;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,6 +33,8 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setDomStorageEnabled(true);
+
+        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
 
         webView.loadUrl("file:///android_asset/www/index.html");
 
@@ -94,10 +98,22 @@ public class MainActivity extends Activity {
         } else {
             startService(svc);
         }
+        wakeService = new VoiceWakeWordService();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+    }
+
+    public class AndroidBridge {
+        @JavascriptInterface
+        public void speak(final String text) {
+            runOnUiThread(() -> {
+                if (wakeService != null) {
+                    wakeService.speak(text);
+                }
+            });
+        }
     }
 }
