@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personal AI</title>
+  <style>
+    html, body { height:100%; margin:0; background:#07080c; color:#e8ecf1; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif; }
+    #wrap { display:flex; flex-direction:column; height:100%; }
+    #log { flex:1; overflow:auto; padding:16px; }
+    .row { margin:10px 0; }
+    .you { color:#9ad1ff; }
+    .ai { color:#b8f2c6; }
+    .meta { font-size:12px; opacity:0.7; }
+    #bar { display:flex; gap:8px; padding:12px; border-top:1px solid #1b1f2a; background:#0a0c14; }
+    #prompt { flex:1; padding:12px 14px; border-radius:18px; border:1px solid #1f2635; background:#0d1017; color:#e8ecf1; outline:none; }
+    #mic { padding:12px 16px; border-radius:18px; border:0; background:#0f7c6b; color:#fff; font-weight:600; }
+    #mic.on { background:#b13c3c; }
+    #status { position:fixed; top:8px; left:8px; background:rgba(20,24,35,0.9); padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid #232a3a; display:none; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="log">
+      <div class="row meta">Personal AI ready. Tap mic or say wake word from background service.</div>
+    </div>
+    <div id="bar">
+      <input id="prompt" placeholder="Ask anything..." />
+      <button id="mic">Mic</button>
+    </div>
+  </div>
+  <div id="status"></div>
+
+  <script src="assistant.js"></script>
+  <script>
+    const micBtn = document.getElementById('mic');
+    micBtn.addEventListener('click', () => toggleMic());
+
+    document.getElementById('prompt').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        const text = e.target.value.trim();
+        if (!text) return;
+        append('You', text);
+        e.target.value = '';
+        send(text);
+      }
+    });
+
+    window.addEventListener('ai.personal.personalai.TRANSCRIPT', e => {
+      const text = (e.detail && e.detail.text ? e.detail.text : '').trim();
+      if (!text) return;
+      append('Heard', text);
+      send(text);
+    });
+  </script>
+</body>
+</html>

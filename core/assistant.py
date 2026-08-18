@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import os
 import json
+import urllib.request
+import urllib.error
 from dataclasses import dataclass, field
-from typing import Iterable, Optional
+from typing import Optional
 
 
 @dataclass
@@ -27,6 +29,7 @@ class AssistantConfig:
     max_history: int = 20
     tts_enabled: bool = False
     stt_enabled: bool = False
+    openrouter_api_key: str = ""
 
 
 class Assistant:
@@ -42,7 +45,6 @@ class Assistant:
         return messages
 
     def chat(self, user_message: str) -> str:
-        """Send a message and return the assistant reply."""
         prompt = self._build_prompt(user_message)
         reply = self._call_model(prompt)
         self.history.append(Message(role="user", content=user_message))
@@ -50,12 +52,36 @@ class Assistant:
         return reply
 
     def _call_model(self, messages: list[dict]) -> str:
-        """
-        Replace this with your provider SDK / HTTP call.
-        This stub keeps the core runnable without external deps.
-        """
-        last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
-        return f"[stub reply to: {last_user}]"
+        key = (self.config.openrouter_api_key or "").strip()
+        model = (self.config.model or "").strip()
+        if not key or not model:
+            last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+            return f"[missing key/model] {last_user}"
+
+        body = {
+            "model": model,
+            "messages": messages,
+            "max_tokens": 256,
+            "temperature": 0.2,
+        }
+        data = json.dumps(body).encode("utf-8")
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=data,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {key}",
+                "HTTP-Referer": "https://personal-ai.local",
+                "X-Title": "Personal AI",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+                return payload["choices"][0]["message"]["content"].strip()
+        except Exception as e:
+            return f"[model error: {e}]"
 
     def reset(self) -> None:
         self.history.clear()

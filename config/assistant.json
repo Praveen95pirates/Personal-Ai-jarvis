@@ -1,0 +1,9 @@
+{
+  "model_provider": "openrouter",
+  "model": "mistralai/mistral-7b-instruct",
+  "system_prompt": "You are a helpful personal AI assistant. Be concise, direct, and action-oriented.",
+  "max_history": 20,
+  "tts_enabled": false,
+  "stt_enabled": false,
+  "openrouter_api_key": ""
+}
